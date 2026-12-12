@@ -3,8 +3,8 @@ import { useState } from 'react'
 import { useAppDispatch, useAppSelector } from '../store/hooks'
 import { useNavigate } from 'react-router-dom'
 import { Eye, EyeOff } from 'lucide-react'
-import { closeDialog, setUser } from '../store'
-import { authenticate } from '../auth'
+import { closeDialog, signedIn } from '../store'
+import { api } from '../api'
 import Modal from './Modal'
 
 export default function AuthDialog() {
@@ -16,11 +16,19 @@ export default function AuthDialog() {
   const dispatch = useAppDispatch()
   const navigate = useNavigate()
 
-  async function submit(values: Fields, signal: AbortSignal) {
-    const result = await authenticate(values.login, values.password, register, signal)
-    if (!result || signal.aborted) return
-    if ('error' in result) return result.error
-    dispatch(setUser(result.user))
+  const [create] = api.useRegisterMutation()
+  const [signIn] = api.useLoginMutation()
+
+  async function submit({ login, password }: Fields, signal: AbortSignal) {
+    if (new TextEncoder().encode(password).length > 72) return 'Пароль превышает 72 байта. Сократи его.'
+    if (register) {
+      if (password.length < 6 || !password.trim()) return 'Придумай пароль от 6 символов.'
+      await create({ login, password }).unwrap()
+      if (signal.aborted) return
+    }
+    const session = await signIn({ login, password }).unwrap()
+    if (signal.aborted) return
+    dispatch(signedIn(session))
     dispatch(closeDialog())
     navigate(from || '/rooms', { state: next ? { next } : null })
   }
@@ -54,8 +62,8 @@ export default function AuthDialog() {
         </button>
       </div>
       <small>{register
-        ? 'Если раньше входил без пароля, укажи прежний логин и придумай пароль.'
-        : 'Впервые здесь или раньше входил без пароля? Зарегистрируйся один раз.'}</small>
+        ? 'От 6 символов до 72 байт. Русские буквы занимают по два байта.'
+        : 'Впервые здесь? Зарегистрируйся один раз.'}</small>
     </Modal>
   )
 }

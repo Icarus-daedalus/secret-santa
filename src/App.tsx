@@ -2,7 +2,8 @@ import { useEffect } from 'react'
 import { useAppDispatch, useAppSelector } from './store/hooks'
 import { Link, Navigate, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { Gift, LogOut, User } from 'lucide-react'
-import { closeDialog, setUser, showDialog } from './store'
+import { closeDialog, showDialog } from './store'
+import { api, endSession, errorText } from './api'
 import Dialogs from './components/Dialogs'
 import Home from './pages/Home'
 import Rooms from './pages/Rooms'
@@ -28,8 +29,10 @@ function Header() {
   const navigate = useNavigate()
   const home = pathname === '/'
 
-  function logout() {
-    dispatch(setUser(null))
+  const [sendLogout, logoutState] = api.useLogoutMutation()
+  async function logout() {
+    await sendLogout()
+    dispatch(endSession())
     navigate('/', { replace: true })
   }
 
@@ -51,7 +54,7 @@ function Header() {
       ) : home ? (
         <Link className="button account" to="/rooms">Мои комнаты</Link>
       ) : (
-        <button className="account" onClick={logout}><LogOut />Выйти</button>
+        <button className="account" disabled={logoutState.isLoading} onClick={logout}><LogOut />Выйти</button>
       )}
     </header>
   )
@@ -65,8 +68,9 @@ function PrivateLayout() {
 }
 
 export default function App() {
-  const { theme, storageError } = useAppSelector(state => state.app)
+  const { token, user, theme, storageError } = useAppSelector(state => state.app)
   const dispatch = useAppDispatch()
+  const profile = api.useMeQuery(undefined, { skip: !token || !!user })
   const { pathname, state, hash } = useLocation()
   const navigate = useNavigate()
 
@@ -76,6 +80,7 @@ export default function App() {
   }, [pathname, hash])
 
   useEffect(() => {
+    if (state?.unavailable) dispatch(closeDialog())
     if (state?.next || state?.from) {
       dispatch(showDialog(state.from ? { type: 'auth', from: state.from } : { type: state.next }))
       navigate(pathname, { replace: true, state: null })
@@ -88,6 +93,16 @@ export default function App() {
     return () => window.removeEventListener('popstate', onBack)
   }, [dispatch])
 
+  if (token && !user) return (
+    <main className="wrap workspace">
+      {profile.isError ? <>
+        <p role="alert">{errorText(profile.error)}</p>
+        <button onClick={profile.refetch}>Повторить</button>
+        <button onClick={() => dispatch(endSession())}>Выйти</button>
+      </> : 'Проверяем вход…'}
+    </main>
+  )
+
   return (
     <div className={pathname === '/' ? 'santa' : 'santa inside'} data-world={theme}>
       <Landscape />
@@ -96,7 +111,7 @@ export default function App() {
         <Route path="/" element={<Home />} />
         <Route path="/rooms" element={<PrivateLayout />}>
           <Route index element={<Rooms />} />
-          <Route path=":code" element={<Room />} />
+          <Route path=":id" element={<Room />} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

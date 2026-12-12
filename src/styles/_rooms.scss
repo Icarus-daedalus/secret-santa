@@ -106,3 +106,13 @@
     small { margin: 0; }
   }
 }
+
+.person button {
+  padding: 0 12px;
+  color: #b9252d;
+
+  @media (max-width: 420px) {
+    grid-column: 3;
+    grid-row: 1 / span 2;
+  }
+}

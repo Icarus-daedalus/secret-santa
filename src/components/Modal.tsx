@@ -1,6 +1,7 @@
 import type { ReactNode, FormEvent } from 'react'
 import { useEffect, useRef, useState } from 'react'
 import { useAppDispatch } from '../store/hooks'
+import { errorText } from '../api'
 import { X } from 'lucide-react'
 import { closeDialog } from '../store'
 
@@ -52,8 +53,8 @@ export default function Modal({ title, children, submitLabel, onSubmit, secondar
     try {
       const problem = await onSubmit(values, controller.signal)
       if (problem) setError(problem)
-    } catch {
-      setError('Не удалось сохранить данные. Разреши хранение данных сайта в браузере и попробуй снова.')
+    } catch (error) {
+      setError(errorText(error))
     } finally {
       setBusy(false)
     }
@@ -61,14 +62,14 @@ export default function Modal({ title, children, submitLabel, onSubmit, secondar
 
   const close = () => dispatch(closeDialog())
   return (
-    <dialog ref={dialog} aria-labelledby="heading" onCancel={close}>
-      <button className="close" aria-label="Закрыть" onClick={close}><X /></button>
+    <dialog ref={dialog} aria-labelledby="heading" onCancel={event => busy ? event.preventDefault() : close()}>
+      <button className="close" disabled={busy} aria-label="Закрыть" onClick={close}><X /></button>
       <h3 id="heading">{title}</h3>
       <form onSubmit={submit}>
         {children}
         <div role="alert" className="error">{error}</div>
         <button className="red" disabled={busy}>{busy && pendingLabel ? pendingLabel : submitLabel}</button>
-        {secondary}
+        {!busy && secondary}
       </form>
     </dialog>
   )

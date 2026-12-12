@@ -1,24 +1,26 @@
-export interface User {
-  key: string
-  name: string
-}
-
-export interface Participant extends User {
-  wish: string
-  opened?: boolean
-}
-
+export interface User { id: string; login: string }
 export interface Room {
-  title: string
-  price: number
-  owner: string
-  people: Participant[]
-  pairs?: Record<string, string>
+  id: string
+  name: string
+  budget: number
+  invite_code: string
+  id_user_main: string
+  drawn: boolean
 }
-
-export type Rooms = Record<string, Room>
+export interface Participant {
+  id_user?: string
+  login?: string
+  name: string
+  has_ancet: boolean
+}
+export interface Survey { name: string; text: string }
 export type StartAction = 'create' | 'join'
 export type Dialog =
   | { type: 'auth'; next?: StartAction; from?: string }
   | { type: StartAction }
-  | { type: 'survey' | 'draw'; code: string }
+  | { type: 'survey' | 'draw' | 'leave' }
+  | { type: 'remove'; id: string; name: string }
+
+export function budgetLabel(value: number) {
+  return value ? 'до ' + value.toLocaleString('ru') + ' ₽' : 'Бюджет не задан'
+}

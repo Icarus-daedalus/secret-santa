@@ -1,7 +1,7 @@
 import type { PayloadAction } from '@reduxjs/toolkit'
-import type { User, Dialog, Rooms } from '../types'
+import type { User, Dialog } from '../types'
 import { configureStore, createSlice } from '@reduxjs/toolkit'
-import rooms, { demoRooms } from './rooms'
+import { api, endSession, type Session } from '../api'
 
 export const landscapes = {
   dusk: 'Закат в Альпах',
@@ -11,55 +11,69 @@ export const landscapes = {
 
 export type Theme = keyof typeof landscapes
 interface AppState {
+  token: string | null
   user: User | null
   theme: Theme
   dialog: Dialog | null
   storageError: boolean
 }
 
-function loadState(): { theme: Theme; user: User | null; rooms: Rooms } {
-  try {
-    const theme = localStorage.getItem('santaWorld')
-    return {
-      theme: theme === 'night' || theme === 'dusk' ? theme : 'day',
-      rooms: JSON.parse(localStorage.getItem('santaDemo') ?? 'null') ?? demoRooms,
-      user: JSON.parse(sessionStorage.getItem('santaUser') ?? 'null'),
-    }
-  } catch {
-    return { theme: 'day', rooms: demoRooms, user: null }
-  }
+const initialState: AppState = {
+  user: null, token: null, theme: 'day', dialog: null, storageError: false,
+}
+try {
+  const theme = localStorage.getItem('santaWorld')
+  if (theme === 'night' || theme === 'dusk') initialState.theme = theme
+  initialState.token = sessionStorage.getItem('santaToken')
+} catch {
+  initialState.storageError = true
 }
 
-const saved = loadState()
-const initialState: AppState = { user: saved.user, theme: saved.theme, dialog: null, storageError: false }
 const app = createSlice({
   name: 'app',
   initialState,
   reducers: {
     setTheme(state, action: PayloadAction<Theme>) { state.theme = action.payload },
-    setUser(state, action: PayloadAction<User | null>) { state.user = action.payload },
+    signedIn(state, { payload }: PayloadAction<Session>) {
+      state.user = payload.user
+      state.token = payload.token
+    },
     showDialog(state, action: PayloadAction<Dialog>) { state.dialog = action.payload },
     closeDialog(state) { state.dialog = null },
     storageFailed(state) { state.storageError = true },
   },
+  extraReducers: builder => {
+    builder.addCase(endSession, state => {
+      state.user = null
+      state.token = null
+      state.dialog = null
+    })
+    builder.addMatcher(api.endpoints.me.matchFulfilled, (state, action) => {
+      if (state.token) state.user = action.payload.user
+    })
+  },
 })
 
-export const { setTheme, setUser, showDialog, closeDialog } = app.actions
+export const { setTheme, signedIn, showDialog, closeDialog } = app.actions
 export const store = configureStore({
-  reducer: { app: app.reducer, rooms },
-  preloadedState: { rooms: saved.rooms },
+  reducer: { app: app.reducer, [api.reducerPath]: api.reducer },
+  middleware: getDefault => getDefault().concat(api.middleware),
+  devTools: false,
 })
 
-let previous = store.getState()
+let previous = store.getState().app
 store.subscribe(() => {
-  const current = store.getState()
-  const { theme, user } = current.app
-  try {
-    if (previous.rooms !== current.rooms) localStorage.setItem('santaDemo', JSON.stringify(current.rooms))
-    if (previous.app.theme !== theme) localStorage.setItem('santaWorld', theme)
-    if (previous.app.user !== user) sessionStorage.setItem('santaUser', JSON.stringify(user))
-  } catch {
-    if (!current.app.storageError) store.dispatch(app.actions.storageFailed())
-  }
+  const current = store.getState().app
+  const old = previous
   previous = current
+  if (old.token && !current.token) store.dispatch(api.util.resetApiState())
+  try {
+    if (old.theme !== current.theme) localStorage.setItem('santaWorld', current.theme)
+    if (old.token !== current.token) {
+      if (current.token) sessionStorage.setItem('santaToken', current.token)
+      else sessionStorage.removeItem('santaToken')
+    }
+  } catch {
+    if (!current.storageError) store.dispatch(app.actions.storageFailed())
+  }
 })
