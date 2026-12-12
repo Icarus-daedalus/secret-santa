@@ -1,0 +1,106 @@
+@use 'sass:math';
+
+.santa {
+  --ink: #103369;
+  --sky: #8bd1ff;
+  --height: max(650px, 100svh);
+
+  &[data-world='dusk'] {
+    --sky: #da8cba;
+    --ink: #402149;
+  }
+
+  &[data-world='night'] {
+    --sky: #031738;
+    --ink: #fff;
+
+    header {
+      background: linear-gradient(#00153959, transparent);
+    }
+  }
+}
+
+.landscape {
+  position: absolute;
+  inset: 0 0 auto;
+  height: var(--height);
+  background: var(--sky);
+  overflow: hidden;
+  pointer-events: none;
+
+  .inside & {
+    position: fixed;
+    height: 100vh;
+  }
+}
+
+.day {
+  background-image: url('../assets/day.png');
+  background-size: 100% 100%;
+}
+
+.dusk, .night {
+  background-image: url('../assets/worlds.png');
+  background-size: 100% 200%;
+}
+
+.night {
+  background-position: bottom;
+}
+
+.art {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity .55s;
+
+  @each $theme in day, dusk, night {
+    [data-world='#{$theme}'] &.#{$theme} {
+      opacity: 1;
+    }
+  }
+}
+
+.snow i {
+  position: absolute;
+  top: -10px;
+  aspect-ratio: 1;
+  border-radius: 100%;
+  background: white;
+  animation: fall linear infinite;
+
+  @for $i from 1 through 80 {
+    $size: 1 + math.pow(math.random(), 3) * 6;
+
+    &:nth-child(#{$i}) {
+      left: math.percentage(math.random());
+      width: $size * 1px;
+      opacity: .35 + math.random() * .55;
+      animation-duration: (26 - $size * 2) * 1s;
+      animation-delay: math.random() * -30s;
+    }
+  }
+}
+
+@keyframes fall {
+  to { transform: translate(-54px, calc(var(--height) + 22px)); }
+}
+
+@media (max-aspect-ratio: 11/10) {
+  .art {
+    top: auto;
+    height: min(100%, 84vw);
+    mask-image: linear-gradient(transparent, #000 22%);
+  }
+
+  .landscape {
+    background: linear-gradient(var(--sky), #b9e8ff);
+
+    [data-world='night'] & { background: linear-gradient(#021536, #082559); }
+    [data-world='dusk'] & { background: linear-gradient(#da8cba, #ffada4); }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .snow { display: none; }
+}

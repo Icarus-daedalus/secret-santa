@@ -1,0 +1,19 @@
+@mixin local-font($family, $weight, $file, $variant) {
+  @font-face {
+    font-family: $family;
+    font-weight: $weight;
+    font-display: swap;
+    src: url('../assets/fonts/#{$file}-cyrillic-#{$variant}-normal.woff2') format('woff2');
+    unicode-range: U+0400-052F, U+2116, U+20BD;
+  }
+  @font-face {
+    font-family: $family;
+    font-weight: $weight;
+    font-display: swap;
+    src: url('../assets/fonts/#{$file}-latin-#{$variant}-normal.woff2') format('woff2');
+    unicode-range: U+0000-03FF, U+2000-206F;
+  }
+}
+
+@include local-font('Unbounded', 700, 'unbounded', '700');
+@include local-font('Manrope', 200 800, 'manrope', 'wght');

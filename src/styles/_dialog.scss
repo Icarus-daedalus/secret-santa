@@ -1,0 +1,80 @@
+dialog {
+  border: none;
+  width: min(480px, 95vw);
+  padding: 32px;
+  border-radius: 32px;
+  color: #102f61;
+  box-shadow: 0 15px 64px #0e254931;
+  overflow-wrap: anywhere;
+
+  &::backdrop {
+    background: #0e264b66;
+    backdrop-filter: blur(8px);
+  }
+
+  .close {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    padding: 12px;
+  }
+
+  h3 { margin: 8px 26px 20px 0; font-size: 28px; }
+}
+
+label {
+  display: block;
+  font-size: 14px;
+  font-weight: 700;
+  margin: 16px 0;
+
+  &[for='password'] { margin-bottom: 8px; }
+}
+
+input, textarea {
+  display: block;
+  width: 100%;
+  padding: 16px;
+  margin-top: 8px;
+  border: 1.5px solid #a8beb3;
+  border-radius: 16px;
+  font: 500 16px Manrope, sans-serif;
+  color: #192d26;
+}
+
+textarea { resize: vertical; min-height: 112px; }
+
+.pass {
+  position: relative;
+
+  input { padding-right: 56px; }
+  button {
+    position: absolute;
+    top: 50%;
+    right: 4px;
+    transform: translateY(-50%);
+    width: 48px;
+    padding: 0;
+
+    &:hover { background: #edf5ff; }
+  }
+}
+
+form > button {
+  width: 100%;
+  margin-top: 8px;
+
+  &.red { margin-top: 20px; }
+}
+
+.error:not(:empty) { color: #b9252d; margin: 12px 0; font-size: 14px; }
+
+@media (max-width: 767px) {
+  dialog {
+    margin: auto 0 0;
+    width: 100%;
+    max-width: none;
+    border-radius: 24px 24px 0 0;
+    padding: 24px;
+  }
+}
